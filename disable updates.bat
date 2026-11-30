@@ -37,7 +37,9 @@ echo ==== %~nx0 / %COMPUTERNAME% / %DATE% %TIME% ====
 
 echo.
 echo ---- 更新に関わるサービスを無効化します
-for %%i in (wuauserv, UsoSvc, uhssvc, WaaSMedicSvc) do call :disable_service %%i
+:: InstallService（Microsoft Store インストール サービス）は、アプリの更新を探すたびに
+:: wuauserv を「無効」から「手動」に戻して起動しようとするので、先に止める
+for %%i in (InstallService, wuauserv, UsoSvc, uhssvc, WaaSMedicSvc) do call :disable_service %%i
 
 echo.
 echo ---- サービスの DLL を名前を変えて退避します

@@ -41,8 +41,9 @@ echo ---- 退避した DLL を元の名前に戻します
 for %%i in (wuaueng) do call :restore_dll %%i
 
 echo.
-echo ---- Windows Update サービスを自動起動に戻します
+echo ---- Windows Update サービスを自動起動に、Microsoft Store インストール サービスを手動に戻します
 sc config wuauserv start= auto
+sc config InstallService start= demand
 
 echo.
 echo Windows Update サービスを使えるようにしました。

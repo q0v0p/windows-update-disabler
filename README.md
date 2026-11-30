@@ -43,7 +43,9 @@ Windows の自動更新を止めるバッチです。止めたあとに裏で動
 
 Microsoft Store など、Windows Update サービスを使うアプリがあります。
 
-1. `use update service.bat` を実行すると、Windows Update サービスだけが使えるようになります。
+`disable updates.bat` は Microsoft Store インストール サービスも止めるので、止めている間は Store アプリ（ChatGPT など）のインストールや更新ができません。
+
+1. `use update service.bat` を実行すると、Windows Update サービスと Microsoft Store インストール サービスが使えるようになります。
 2. そのアプリを使います。
 3. 使い終わったら `disable updates.bat` をもう一度実行します。
 
@@ -56,7 +58,7 @@ Microsoft Store など、Windows Update サービスを使うアプリがあり�
 
 `disable updates.bat` は次のことをします。
 
-- **Windows Update サービス（wuauserv）**、**Update Orchestrator サービス（UsoSvc）**、**Microsoft Update Health Service（uhssvc）**、**Windows Update Medic サービス（WaaSMedicSvc）** を無効にして止めます。
+- **Microsoft Store インストール サービス（InstallService）**、**Windows Update サービス（wuauserv）**、**Update Orchestrator サービス（UsoSvc）**、**Microsoft Update Health Service（uhssvc）**、**Windows Update Medic サービス（WaaSMedicSvc）** を無効にして止めます。
 - `WaaSMedicSvc.dll` と `wuaueng.dll` の名前を `*_BAK.dll` に変え、Windows が勝手にサービスを直さないようにします。
 - 自動更新を止めるようにレジストリを書き換えます。
 - ダウンロード済みの更新ファイル（`C:\Windows\SoftwareDistribution`）を消します。
@@ -77,6 +79,7 @@ Microsoft Store など、Windows Update サービスを使うアプリがあり�
 - **日本語にした。** README、画面の表示、コメントを日本語にしました。
 - **ログを残す。** 実行ごとに `logs\` にログを残し、終わると画面に「完了しました」と出て止まります。
 - **サービス停止の再試行を直した。** 元はサービスが止まらないときの再試行が `for` の中の `goto` で、2 回目以降のサービス名が正しく渡りませんでした。サブルーチンにして、最大 15 回（約 30 秒）待つようにしました。
+- **Microsoft Store インストール サービスも止める。** このサービスは Store アプリの更新を探すたびに（30 分ごと）、SYSTEM 権限で wuauserv を「無効」から「手動」に戻して起動します。`wuaueng.dll` は退避済みなので起動に失敗し、「Windows Update サービスは、次のエラーで終了しました: 指定されたモジュールが見つかりません。」（Service Control Manager 7023）が 1 日に約 50 回、システムのログに残っていました。`enable updates.bat` と `use update service.bat` では「手動」に戻します。
 - **くり返し実行しても困らないようにした。** DLL がすでに退避済み・復元済みのときや、この PC にないサービスは飛ばします。
 
 ## 文字コードについて

@@ -40,6 +40,7 @@ echo ---- 更新に関わるサービスを有効に戻します
 sc config wuauserv start= auto
 sc config UsoSvc start= auto
 sc query uhssvc >nul 2>&1 && sc config uhssvc start= delayed-auto
+sc config InstallService start= demand
 
 echo.
 echo ---- 退避した DLL を元の名前に戻します
