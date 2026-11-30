@@ -1,74 +1,87 @@
-# Windows Update Disabler
+# Windows Update Disabler（q0v0p 版）
 
-![](https://i.imgur.com/pGsWaOt.png 'Something went wrong')
+Windows の自動更新を止めるバッチです。止めたあとに裏で動き続けるものは残しません。
 
-⚡ The one-click way to disable auto updates for good, without leaving leftover stuff running in the background.
+[tsgrgo/windows-update-disabler](https://github.com/tsgrgo/windows-update-disabler) のフォークです。元との違いは「[元との違い](#元との違い)」に書いています。
 
-> [!WARNING]  
-> Before running this script, ensure that Windows is fully updated and not currently installing or downloading updates! Interrupting an update could result in breaking your Windows installation!
+> [!WARNING]
+> 実行する前に、Windows の更新がすべて終わっていて、更新のダウンロードやインストールが進んでいないことを確かめてください。更新の途中で止めると Windows が壊れることがあります。
+> 「再起動して更新を完了」が出ているときは、先に再起動してください。
 
-## How to Use
+## 使い方
 
-### Simple!
+1. **取得する**
 
-1. **Download or clone:**
+    ```powershell
+    git clone https://github.com/q0v0p/windows-update-disabler.git
+    ```
 
-    - [Download repo](https://github.com/tsgrgo/windows-update-disabler/archive/refs/heads/main.zip) as a ZIP file and extract it.
-    - Alternatively, clone using `git clone https://github.com/tsgrgo/windows-update-disabler.git`
+    ZIP で取得するときは「[文字コードについて](#文字コードについて)」を読んでください。
 
-2. **Check for Active Updates:**
+2. **更新が進んでいないか確かめる**
 
-    - Ensure there are no updates currently being installed. Navigate to **Settings > Update & Security > Windows Update** and verify.
+    **設定 > Windows Update** を開き、ダウンロード中・インストール中・再起動待ちの更新がないことを確かめます。
 
-3. **Run the Script:**
+3. **実行する**
 
-    - Execute `disable updates.bat`. This will disable automatic Windows updates.
+    `disable updates.bat` をダブルクリックします。管理者の確認（UAC）が出たら「はい」を押します。
+    画面に進み具合が出て、最後に「完了しました」と出たら終わりです。何かキーを押すと画面が閉じます。
 
-4. **Re-enable Updates (Optional):**
-    - If you need to allow automatic updates again, run `enable updates.bat`. This is a complete inverse function of `disable updates.bat` and will undo all the changes it did.
+4. **元に戻す（必要なとき）**
 
-## How to Update Manually
+    `enable updates.bat` を実行すると、`disable updates.bat` の変更をすべて元に戻します。
 
-Regular updates are recommended for security. To update manually:
+## 手動で更新するとき
 
-1. **Enable Updates:**
+セキュリティのため、ときどき手動で更新してください。
 
-    - Run `enable updates.bat` to re-enable Windows Update.
+1. `enable updates.bat` を実行して Windows Update を有効に戻します。
+2. **設定 > Windows Update** で更新をインストールし、必要なら再起動します。
+3. `disable updates.bat` をもう一度実行して止めます。
 
-2. **Perform Updates:**
+## Windows Update サービスだけを一時的に使うとき
 
-    - Navigate to **Settings > Update & Security > Windows Update** and install available updates.
+Microsoft Store など、Windows Update サービスを使うアプリがあります。
 
-3. **Disable Updates Again:**
-    - After updating, run `disable updates.bat` again to disable automatic updates.
+1. `use update service.bat` を実行すると、Windows Update サービスだけが使えるようになります。
+2. そのアプリを使います。
+3. 使い終わったら `disable updates.bat` をもう一度実行します。
 
-## Using the Update Service Temporarily
+## ログ
 
-Some applications, like Microsoft Store, depend on the Windows Update service. To temporarily enable the service:
+実行するたびに、このフォルダーの `logs\` に `<バッチ名>_<日時>.log` が残ります（例: `logs\disable updates_20261201_093000.log`）。
+画面に出た内容と同じものです。うまくいかなかったときはここを見てください。`logs\` は Git に入りません。
 
-1. **Enable Update Service:**
+## 何をするか
 
-    - Run `use update service.bat` to re-enable the Windows Update Service.
+`disable updates.bat` は次のことをします。
 
-2. **Use Dependent Applications:**
+- **Windows Update サービス（wuauserv）**、**Update Orchestrator サービス（UsoSvc）**、**Microsoft Update Health Service（uhssvc）**、**Windows Update Medic サービス（WaaSMedicSvc）** を無効にして止めます。
+- `WaaSMedicSvc.dll` と `wuaueng.dll` の名前を `*_BAK.dll` に変え、Windows が勝手にサービスを直さないようにします。
+- 自動更新を止めるようにレジストリを書き換えます。
+- ダウンロード済みの更新ファイル（`C:\Windows\SoftwareDistribution`）を消します。
+- 更新に関わるタスクスケジューラのタスクをすべて無効にします。
 
-    - You can now use applications that require the update service.
+## SYSTEM 権限を取るしくみ
 
-3. **Disable Update Service Again:**
-    - Once done, run `disable updates.bat` to disable the update service again.
+いくつかのサービスとタスクは管理者でも変えられず、SYSTEM 権限が要ります。
+このフォークでは PsExec を使わず、次の手順で SYSTEM 権限を取ります（元の `Remove-PsExec` ブランチと同じ考え方です）。
 
-## What It Does
+1. 管理者として自分自身を起動しなおします（UAC が出ます）。
+2. SYSTEM で動くタスクを一度だけ作って実行し、すぐに消します。タスク名は `WUDisabler_<日時>` です。
+3. そのタスクがバッチの本体を実行し、出力を `logs\` のログに書きます。最初の画面はそのログを表示し、終わると止まります。
 
-The script performs the following actions to disable automatic updates:
+## 元との違い
 
--   Disables the **Windows Update Service (wuauserv)**.
--   Disables the **Update Orchestrator Service (UsoSvc)**.
--   Disables the **Windows Update Medic Service (WaaSMedicSvc)**.
--   Disables all update-related scheduled tasks.
--   Applies registry changes to prevent auto-updates.
+- **PsExec を使わない。** `PsExec.exe` を削除し、一度だけのタスクスケジューラで SYSTEM 権限を取ります。
+- **日本語にした。** README、画面の表示、コメントを日本語にしました。
+- **ログを残す。** 実行ごとに `logs\` にログを残し、終わると画面に「完了しました」と出て止まります。
+- **サービス停止の再試行を直した。** 元はサービスが止まらないときの再試行が `for` の中の `goto` で、2 回目以降のサービス名が正しく渡りませんでした。サブルーチンにして、最大 15 回（約 30 秒）待つようにしました。
+- **くり返し実行しても困らないようにした。** DLL がすでに退避済み・復元済みのときや、この PC にないサービスは飛ばします。
 
-## Why is PsExec Needed?
+## 文字コードについて
 
-Some of the services and tasks involved are protected from user accounts, and they require elevated system privileges to be modified. PsExec allows the script to run commands with the necessary permissions to bypass these restrictions.
+バッチは日本語を含むので、作業フォルダーでは **Shift_JIS（CP932）・CRLF** で置かれます。`cmd.exe` は日本語版 Windows でこの文字コードのバッチを正しく読みます。
+GitHub 上では UTF-8 で保存しており、`git clone` すると `.gitattributes` の `working-tree-encoding=CP932` で自動的に Shift_JIS に変わります。
 
-PsExec is part of the official Sysinternals suite from Microsoft. More info: https://docs.microsoft.com/en-us/sysinternals/downloads/psexec
+ZIP で取得したり、GitHub の画面からコピーしたりすると UTF-8 のままになり、日本語が化けて正しく動きません。`git clone` を使ってください。
