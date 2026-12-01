@@ -21,6 +21,7 @@ set "TASK=WUDisabler_%TS%"
 >>"%RUNNER%" echo @(goto) 2^>nul ^& del "%%~f0"
 
 echo SYSTEM 権限で実行しています。終わるまでこの画面を閉じないでください。
+echo 「設定」アプリが開いていたら、先に閉じます。
 echo ログ: %LOG%
 echo.
 schtasks /Create /tn "%TASK%" /tr "'%RUNNER%'" /sc ONCE /st 00:00 /rl HIGHEST /ru SYSTEM /f >nul 2>&1
@@ -34,6 +35,12 @@ exit /b
 
 :main
 echo ==== %~nx0 / %COMPUTERNAME% / %DATE% %TIME% ====
+
+echo.
+echo ---- 「設定」アプリと更新の通知を閉じます
+:: 「設定」の Windows Update の画面を開いたままサービスを止めると、画面がつながりなおそうとし続け、
+:: C:\ProgramData\USOShared\Logs\User に UpdateUx.*.etl を何十 GB も書き続けることがある
+for %%p in (SystemSettings.exe, MoNotificationUx.exe) do call :close_process %%p
 
 echo.
 echo ---- 更新に関わるサービスを無効化します
@@ -73,6 +80,13 @@ foreach ($path in $paths) { Get-ScheduledTask -TaskPath $path ^| Disable-Schedul
 echo.
 echo 完了しました
 exit /b 0
+
+:: 動いていればプロセスを終わらせる
+:close_process
+tasklist /fi "imagename eq %1" 2>nul | "%SystemRoot%\System32\find.exe" /i "%1" >nul || (echo   %1 は動いていません & exit /b 0)
+taskkill /f /im %1 >nul 2>&1 && (echo   %1 を閉じました & exit /b 0)
+echo   [警告] %1 を閉じられませんでした
+exit /b 1
 
 :: サービスを無効にして止める。止まるまで最大 15 回（約 30 秒）待つ
 :disable_service
